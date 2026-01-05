@@ -1,0 +1,49 @@
+groups:
+- name: node-alerts
+  rules:
+  - alert: NodeCPUUsageHigh
+    expr: |
+      1 - avg by (instance) (
+        rate(node_cpu_seconds_total{mode="idle"}[5m])
+      ) > 0.8
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Node CPU 使用率过高"
+      description: "节点 {{ $labels.instance }} CPU 使用率超过 80%（持续 2 分钟）"
+
+  - alert: NodeMemoryUsageHigh
+    expr: |
+      (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)
+      / node_memory_MemTotal_bytes > 0.8
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Node 内存使用率过高"
+      description: "节点 {{ $labels.instance }} 内存使用率超过 80%（持续 2 分钟）"
+
+- name: jenkins-alerts
+  rules:
+  - alert: JenkinsHighHttpRequestRate
+    expr: |
+      increase(http_requests_total[5m]) > 100
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Jenkins HTTP 请求过多"
+      description: "Jenkins 在 5 分钟内 HTTP 请求数超过 100 次"
+
+- name: gitlab-alerts
+  rules:
+  - alert: GitLabHighHttpRequestRate
+    expr: |
+      increase(gitlab_http_requests_total[5m]) > 100
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "GitLab HTTP 请求过多"
+      description: "GitLab 在 5 分钟内 HTTP 请求数超过 100 次"

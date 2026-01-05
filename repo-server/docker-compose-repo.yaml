@@ -1,0 +1,94 @@
+version: "3.8"
+services:
+# gitlab
+  gitlab-repo:
+    image: gitlab/gitlab-ce:latest
+    container_name: gitlab
+    restart: unless-stopped
+    ports:
+      - "8443:443"
+      - "8080:80"
+      - "2222:22"
+      - "7100:9100"
+    volumes:
+      - gitlab_config:/etc/gitlab:rw
+      - gitlab_logs:/var/log/gitlab:rw
+      - gitlab_data:/var/opt/gitlab:rw
+    environment:
+      - GITLAB_OMNIBUS_CONFIG: |
+          prometheus['enable'] = false;
+          grafana['enable'] = false;
+          alertmanager['enable'] = false;
+          node_exporter['enable'] = true
+    networks:
+      - gitlab_network
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=2G
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost/-/health || exit 1"]
+      interval: 1m30s
+      timeout: 10s
+      retries: 3
+# nexus
+  nexus-repo:
+    image: sonatype/nexus3
+    container_name: nexus
+    restart: unless-stopped
+    user: 200:200
+    ports:
+      - "8081:8081"
+    volumes:
+      - nexus_data:/nexus-data
+    networks:
+      - gitlab_network
+    security_opt:
+      - no-new-privileges:true
+  # Node Exporter
+  node-exporter:
+    image: prom/node-exporter:v1.7.0
+    container_name: node-exporter
+    restart: always
+    ports:
+      - "9100:9100"
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/rootfs"
+
+# 🔗 Shared Network
+networks:
+  gitlab_network:
+    driver: bridge
+# 💾 Volumes
+volumes:
+  gitlab_config:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/gitlab/config
+  gitlab_logs:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/gitlab/logs
+  gitlab_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/gitlab/data
+  nexus_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/nexus/data

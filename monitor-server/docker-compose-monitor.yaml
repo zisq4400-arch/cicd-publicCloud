@@ -1,0 +1,102 @@
+version: "3.8"
+
+services:
+# Prometheus
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: prometheus
+    depends_on:
+      - node-exporter
+      - alertmanager
+    restart: always
+    ports:
+      - "9090:9090"
+    networks:
+      - monitor-net
+    volumes:
+      - prometheus_conf:/etc/prometheus:ro
+      - prometheus_data:/prometheus:rw
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+# Alertmanager
+  alertmanager:
+    image: prom/alertmanager:v0.26.0
+    container_name: alertmanager
+    restart: always
+    ports:
+      - "9093:9093"
+    networks:
+      - monitor-net
+    volumes:
+      - alertmanager_conf:/etc/alertmanager:ro
+      - alertmanager_data:/alertmanager:rw
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+# Grafana
+  grafana:
+    image: grafana/grafana:10.2.2
+    container_name: grafana
+    restart: always
+    user: "472:472"
+    ports:
+      - "3000:3000"
+    networks:
+      - monitor-net
+    volumes:
+      - grafana_data:/var/lib/grafana:rw
+# Node Exporter
+  node-exporter:
+    image: prom/node-exporter:v1.7.0
+    container_name: node-exporter
+    restart: always
+    ports:
+      - "9100:9100"
+    networks:
+      - monitor-net
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/rootfs"
+# 🔗 Shared Network
+networks:
+  monitor-net:
+    driver: bridge
+# 💾 Volumes
+volumes:
+  prometheus_conf:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/monitor/prometheus/conf
+  prometheus_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/monitor/prometheus/data
+  alertmanager_conf:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/monitor/alertmanager/conf
+  alertmanager_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/monitor/alertmanager/data
+  grafana_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/monitor/grafana/data
